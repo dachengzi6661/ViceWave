@@ -1,0 +1,45 @@
+name: Publish verified Windows build
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful Windows EXE run ID from this repository
+        required: true
+        type: string
+      sha256:
+        description: Expected EXE SHA256 from the build log
+        required: true
+        type: string
+      tag:
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ inputs.run_id }}
+      EXPECTED: ${{ inputs.sha256 }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Verify run and publish exact binary
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ && "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$EXPECTED" =~ ^[0-9A-Fa-f]{64}$ ]]
+          run=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID")
+          jq -e '.conclusion=="success" and .path==".github/workflows/windows.yml" and .head_branch=="main" and .event=="push"' <<< "$run"
+          commit=$(jq -r .head_sha <<< "$run")
+          gh run download "$RUN_ID" -n ViceWave-Windows-x64
+          echo "$EXPECTED  ViceWave.exe" | sha256sum -c -
+          sha256sum ViceWave.exe > SHA256SUMS.txt
+          echo 'Windows x64 · 下载 ViceWave.exe，直接运行。移动鼠标，选择麦克风，点击「开始识别」。按 I 切换单句沉浸模式。仅支持已收录电台口播和播客。' > notes.md
+          echo >> notes.md
+          echo 'Standalone Windows x64 app. Offline radio and podcast captions for GTA VI. No Python installation needed. This build is unsigned.' >> notes.md
+          echo >> notes.md
+          echo "SHA-256 $EXPECTED" >> notes.md
+          gh release create "$TAG" ViceWave.exe SHA256SUMS.txt --target "$commit" --title "Vice Wave $TAG · Windows x64" --notes-file notes.md
