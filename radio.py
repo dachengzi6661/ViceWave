@@ -69,8 +69,10 @@ def test(enumerate_device=True):
         assert m[0]==6000 and strong(m) and abs(m[1]-1)<.06
         assert not strong(match(q))
     print('自测通过')
-def live(seconds,update=None,stop=None):
-    idx=device()
+def live(seconds,update=None,stop=None,selected=None):
+    idx,selected_name=(device(),None) if selected is None else selected
+    if selected is not None and sd.query_devices(idx)['name']!=selected_name:
+        raise RuntimeError('输入设备已变更，请刷新页面重新选择。')
     print('输入',sd.query_devices(idx)['name'],flush=True)
     clock=Timeline(); states=Counter(); elapsed=0
     chunks=queue.Queue(6)

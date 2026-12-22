@@ -8,7 +8,16 @@ stop=threading.Event()
 heartbeat=time.monotonic()
 worker=None
 
-def listen():
+inputs={}
+def list_inputs():
+    import sounddevice as sd
+    inputs.clear()
+    for i,d in enumerate(sd.query_devices()):
+        if d['max_input_channels'] and sd.query_hostapis(d['hostapi'])['name']=='MME':
+            inputs[str(i)]=d['name']
+    return inputs
+
+def listen(selected):
     global state
     try:
         import radio
@@ -16,7 +25,7 @@ def listen():
             global state
             state=dict(mode=mode,n=n,pos=pos,level=round(dbfs),at=time.monotonic())
         if not stop.is_set():
-            radio.live(float('inf'),update,stop)
+            radio.live(float('inf'),update,stop,selected)
         state={'mode':'idle'}
     except Exception as e:
         state={'mode':'error','error':str(e)}
@@ -58,11 +67,17 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get('Origin')!=origin or not self.path.startswith('/'+key+'/'):
             return self.send_error(403)
         cmd=self.path.split('/')[-1]
+        if cmd=='devices':
+            try:return self.send(json.dumps(list_inputs()).encode())
+            except Exception:return self.send(b'{}')
         if cmd=='stop':stop.set()
-        elif cmd=='start' and not (worker and worker.is_alive()):
+        elif cmd.startswith('start-') and not (worker and worker.is_alive()):
+            choice=cmd[6:]
+            if choice!='auto' and choice not in inputs:return self.send_error(400)
+            selected=None if choice=='auto' else (int(choice),inputs[choice])
             state={'mode':'连接中'}
             stop.clear()
-            worker=threading.Thread(target=listen,daemon=True)
+            worker=threading.Thread(target=listen,args=(selected,),daemon=True)
             worker.start()
         elif cmd.startswith('track'):
             n=int(cmd[5:])
