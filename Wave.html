@@ -1,0 +1,320 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vice Wave</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:white;font:16px "Segoe UI","Microsoft YaHei UI",sans-serif;background:#28172f;overflow:hidden}
+body:before{content:"";position:fixed;inset:-20%;background:radial-gradient(ellipse 39% 47% at 28% 43%,#fa965a 0%,#ce5262 43%,transparent 100%),radial-gradient(ellipse 51% 67% at 60% 22%,#a34771,transparent),radial-gradient(ellipse 50% 60% at 50% 88%,#4d2c59,transparent),#1e172f;z-index:-2;animation:glow 28s ease-in-out infinite alternate}
+@keyframes glow{to{transform:translate(5%,6%) scale(1.14)}}
+header,.brand,.times,.tools{display:flex;align-items:center}header{position:absolute;inset:0 0 auto;padding:3.5vh 4vw;justify-content:space-between;z-index:2}
+.brand{font-size:16px;font-weight:700;letter-spacing:2px;gap:12px}.brand svg{width:32px;height:32px}button{color:inherit;cursor:pointer;border:none;background:transparent;border-radius:50%;display:grid;place-items:center;width:44px;height:44px;font:inherit}button:hover{background:#ffffff22}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+main{height:100dvh;display:grid;grid-template-columns:min(31vw,48vh) 44vw;gap:9vw;justify-content:center;align-items:center}
+canvas{width:100%;aspect-ratio:1;display:block;border-radius:5%;box-shadow:0 24px 60px #19071c69,0 4px 15px #23091a33}
+h1{font-size:clamp(20px,1.85vw,38px);margin:3.7vh 0 5px;letter-spacing:-.035em;line-height:1.18;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#sub{color:#ffffffb0;font-size:clamp(14px,1.2vw,23px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+input{width:100%;appearance:none;height:5px;border-radius:8px;background:linear-gradient(to right,#fffd var(--pct),#ffffff42 var(--pct));margin:3.3vh 0 7px;cursor:pointer}
+input::-webkit-slider-thumb{appearance:none;width:10px;height:10px;border-radius:50%;background:white}input:disabled{cursor:default}
+.times{justify-content:space-between;font-variant-numeric:tabular-nums;font-size:13px;opacity:.72}
+#mic{width:auto;border-radius:28px;display:flex;gap:9px;background:#ffffff18;padding:0 18px;font-size:14px;font-weight:600;margin-right:14px}#mic:hover{background:#fff3}#mic.on{background:#ff5b64}#mic svg{width:19px}
+#window{height:86vh;overflow:hidden;mask-image:linear-gradient(transparent,#000 23%,#000 78%,transparent);position:relative}
+#lyrics{transition:transform .65s cubic-bezier(.21,.73,.22,1);padding:0 8px}
+.line{font-size:clamp(26px,2.65vw,62px);font-weight:700;letter-spacing:-.025em;line-height:1.38;opacity:.32;filter:blur(1.3px);transition:opacity .55s,filter .5s,transform .55s;transform-origin:left center;transform:scale(.94);padding:2.3vh 0;overflow-wrap:anywhere}
+.line small{display:block;margin-top:8px;font-size:.61em;line-height:1.35;letter-spacing:0;font-weight:500;opacity:.82}
+.line.now{opacity:1;filter:none;transform:none}.line.now small{opacity:.9}.line.near{opacity:.52;filter:blur(.55px)}
+.cn small,.focus section{display:none}.focus main{grid-template-columns:min(70vw,1050px)}.focus .line{text-align:center;transform-origin:center}
+#status{font-size:13px;letter-spacing:1px;opacity:.78;position:fixed;bottom:3vh;right:4vw}
+#empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:22px;opacity:.78}
+[hidden]{display:none!important}
+@media(max-aspect-ratio:1/1){main{display:flex;flex-direction:column;align-items:stretch;justify-content:start;gap:0;padding:11vh 6vw 0}section{display:grid;grid-template-columns:22vw 1fr;gap:0 5vw;align-items:center}canvas{grid-row:1/3}h1{margin:0;font-size:20px;align-self:end}#sub{align-self:start;margin-top:5px}input,.times{grid-column:1/3}input{margin-top:2vh}#window{height:auto;flex:1;margin-bottom:6vh}.line{font-size:clamp(23px,5vw,36px)}.brand{font-size:0;gap:0}header{padding:2vh 4vw}.tools{gap:0}#mic{margin-right:4px}}
+@media(prefers-reduced-motion:reduce){*,body:before{animation:none!important;transition:none!important}}
+
+#solo{width:auto;padding:0 12px;border-radius:22px;font-size:15px}
+#solo[aria-pressed=true],#focusBtn[aria-pressed=true]{background:#ffffff26}
+header,#status{transition:opacity .25s}
+.solo section,.solo #window,.solo #status{display:none}
+.solo main{display:grid;grid-template-columns:90vw;place-items:center;justify-content:center;padding:0}
+#single{display:none}
+.solo #single{display:block;text-align:center;width:100%;font-weight:700;line-height:1.32;text-wrap:balance;overflow-wrap:anywhere;text-shadow:0 3px 22px #24091a44}
+#single small{font-size:.54em;font-weight:500;line-height:1.3;margin-top:.55em;color:#ffffffcf}
+#single small:not(:empty){display:block}
+.solo:after{content:"";position:fixed;inset:0;background:#150c2640;z-index:-1}
+.solo.quiet header{opacity:0;pointer-events:none}
+.solo.quiet{cursor:none}
+@media(max-width:460px){.brand{display:none}header{justify-content:center}#mic{padding:0 12px}}
+
+@media(prefers-reduced-motion:no-preference){
+ .solo #drift{animation:drift 12s ease-in-out infinite;transform-origin:center}
+ @keyframes drift{
+  0%,100%{transform:translateY(0) scale(1)}
+  28%{transform:translateY(-.6vh) scale(1.009) rotate(-.18deg)}
+  72%{transform:translateY(.45vh) scale(.996) rotate(.16deg)}
+ }
+ .ink{
+  background:linear-gradient(90deg,#fff 40%,#fff4d7 46%,#ffdbaf 49%,#fffaf2 50%,#fffa 56%,#fffb 62%) 100% 0 / 300% 100% no-repeat;
+  background-clip:text;color:transparent;box-decoration-break:slice
+ }
+ #secondary .ink{opacity:.87}
+}
+@media(forced-colors:active){.ink{color:CanvasText}}
+
+#lobby{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .85s;background:radial-gradient(ellipse at 72% 102%,#24599c 0%,#102e59 28%,transparent 60%),radial-gradient(ellipse at 8% 34%,#192f50,transparent 58%),#040a18;overflow:hidden}
+#lobby canvas{position:absolute;inset:-10%;height:120%;width:120%;border-radius:0;box-shadow:none;animation:flow 24s ease-in-out infinite alternate;animation-play-state:paused}
+#lobby #dust{animation:rise 34s ease-in-out infinite alternate;animation-play-state:paused}
+.standby #lobby canvas,.standby #lobby #dust{animation-play-state:running}
+@keyframes flow{from{transform:translate(-3%,1%) rotate(-3deg)}to{transform:translate(4%,-3%) rotate(4deg)}}
+@keyframes rise{to{transform:translate(4%,-8%) scale(1.04)}}
+.standby #lobby{opacity:1}
+main{transition:opacity .45s}
+.standby main{visibility:hidden;opacity:0}
+.standby.solo:after{display:none}
+.standby.quiet header,.standby.quiet #status{opacity:0;pointer-events:none}
+.standby.quiet{cursor:none}
+.standby:not(.quiet) header{opacity:1;pointer-events:auto}
+.standby #status{display:block}
+#clock{position:absolute;top:34%;width:100%;text-align:center;font:200 clamp(58px,7.5vw,136px)/1 "Segoe UI Light","Segoe UI",sans-serif;letter-spacing:-.045em;color:#f4f8ffed;font-variant-numeric:tabular-nums}
+#clock span{display:block;font:400 clamp(13px,1.15vw,22px) "Microsoft YaHei UI";letter-spacing:.16em;margin-top:2vh;opacity:.64}
+#badge{width:100%;border-radius:5%;box-shadow:0 24px 60px #19071c69;grid-row:1/3;aspect-ratio:1}
+</style>
+<header><div class="brand"><svg viewBox="0 0 32 32" style="stroke-width:3"><path d="M2 14v5m6-11v16M14 3v26M20 10v12m6-16v20m5-13v6"/></svg>VICE WAVE</div>
+<div class="tools"><button id="mic"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v4"/></svg><span>开始识别</span></button>
+<button id="lang" title="切换双语或中文">双语</button>
+<button id="focusBtn" title="专注模式"><svg viewBox="0 0 24 24"><path d="M5 6h14M3 12h18M6 18h12"/></svg></button>
+<button id="solo" aria-pressed="false" title="单句沉浸模式 (I)">沉浸</button>
+<button id="full" title="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div></header>
+<div id="lobby"><canvas id="silk" width="1700" height="960"></canvas><canvas id="dust" width="1700" height="960"></canvas><div id="clock"></div></div>
+<main><section><img id="badge" hidden alt=""><canvas width="900" height="900" id="art"></canvas><h1 id="nameplate"></h1><div id="sub"></div>
+<input aria-label="预览进度" type="range" step=".1" id="seek" min="0"><div class="times"><span id="elapsed"></span><span id="left"></span></div>
+</section>
+<div id="window"><div id="lyrics"></div><div id="empty"></div></div><div id="single"><div id="drift"><div id="primary"></div><small id="secondary"></small></div></div></main><div id="status"></div>
+<script>
+const $=id=>document.getElementById(id)
+function cover(){
+const c=$('art').getContext('2d');let seed=37;const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+function gradient(a,b,...colors){let g=c.createLinearGradient(0,a,0,b);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));c.fillStyle=g;c.fillRect(0,a,900,b-a)}
+gradient(0,610,'#29194e','#983476','#ff5364','#ffb351')
+c.fillStyle='#ffe7a1';c.beginPath();c.arc(498,484,196,0,7);c.fill()
+for(let i=0;i<10;i++){c.fillStyle='#ff805e';c.fillRect(295,451+i*16,410,2+i)}
+for(let i=0;i<80;i++){let x=rand()*920,y=595-rand()*85-(x<390?rand()*105:0);c.fillStyle='#612355';c.fillRect(x,y,rand()*36+7,610-y);if(i%5==0)c.fillRect(x+4,y-30,3,30)}
+gradient(600,900,'#fa5767','#742459','#241339')
+for(let i=0;i<720;i++){let y=rand()*300,x=rand()*900;c.fillStyle=Math.abs(x-480)<rand()*210?'#ffbe6f99':'#37184677';c.fillRect(x,600+y,rand()*78,rand()*5)}
+function palm(x,y,s,flip){
+c.save();c.translate(x,y);c.scale(s*flip,s);c.fillStyle='#1c1131'
+c.fill(new Path2D('M0 0 Q100 200 58 710 L120 710 Q120 200 12 0Z'))
+for(let j=0;j<14;j++){c.save();c.rotate(-2.6+j*.38);let l=155+rand()*175;c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(l*.6,-105,l,68);for(let k=29;k>=0;k--){let u=k/30,f=(1-u)*u*(-210)+68*u*u;c.lineTo(l*u,f+Math.sin(u*3)*32);c.lineTo(l*u-18,f+Math.sin(u*3)*(40+rand()*50))}c.fill();c.restore()}c.restore()}
+palm(790,315,1.15,1);palm(60,420,.97,-1);palm(159,569,.55,-1);palm(755,560,.6,1)
+c.save();c.translate(422,310);c.rotate(-.15);c.textAlign='center';c.font='300px "Brush Script MT",cursive';c.fillStyle='#a61d59';c.fillText('Vice',5,10);c.fillStyle='#fff3c8';c.fillText('Vice',0,0);c.restore()
+c.font='bold 58px Arial';c.textAlign='center';c.fillStyle='#30183f';c.fillText('W A V E',478,408)
+let pixels=c.getImageData(0,0,900,900);for(let i=0;i<pixels.data.length;i+=4){let v=(rand()-.5)*24;for(let j=0;j<3;j++)pixels.data[i+j]+=v}c.putImageData(pixels,0,0)
+}
+cover()
+</script>
+<script>
+const demo={title:'Midnight Drive',duration:60,lines:[
+['午夜刚过，城市还没睡。','It’s just past midnight. The city’s still awake.'],
+['你正在收听 Vice Wave。','You’re tuned in to Vice Wave.'],
+['今晚的海风，带着一点夏天的味道。','There’s a little summer in the breeze tonight.'],
+['把车窗摇下来吧。','Go ahead, roll the windows down.'],
+['让霓虹灯从你的肩上掠过。','Let the neon spill across your shoulders.'],
+['过了这座桥，就是海。','Just beyond the bridge, there’s the ocean.'],
+['如果你还在路上，','If you’re still out there on the road,'],
+['这一首，送给你。','This one’s for you.'],
+['红灯亮起，整条街都安静了。','The light turns red and the street goes quiet.'],
+['只剩下引擎的低鸣。','Just the low hum of the engine.'],
+['别急，我们还有一整晚。','Take your time. We’ve got all night.'],
+['下一站，海岸大道。','Next stop, Ocean Drive.']
+].map(([z,e],i)=>[i*5,i*5+5,z,e])}
+const local=location.protocol==='http:',lyrics=$('lyrics'),seek=$('seek')
+let data,base,originTime,live=false,track=null,index=-1,active=-1,busy=false,revision=0,lastSignal=0,lastLock=0
+const now=()=>performance.now()/1000,format=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+function position(){return base+((!live||track)?now()-originTime:0)}
+const classes=document.body.classList
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+let animatedCue,animations=[]
+function stopMotion(){
+ for(const a of animations)a.cancel()
+ animations=[];animatedCue=null
+}
+function alignMotion(){
+ if(!animatedCue)return
+ const elapsed=(position()-animatedCue[0])*1000
+ for(const a of animations){
+  if(Math.abs(a.currentTime-elapsed)>95)a.currentTime=Math.max(0,elapsed)
+ }
+}
+function animateCue(cue){
+ stopMotion()
+ if(!cue||reduceMotion.matches)return
+ animatedCue=cue
+ const duration=Math.max(1,(cue[1]-cue[0])*1000)
+ const options={duration,fill:'both'}
+ const enter=Math.min(.23,365/duration),exit=Math.min(.16,240/duration)
+ animations.push($('single').animate([
+  {opacity:.28,transform:'scale(.953)',offset:0,easing:'cubic-bezier(.18,.8,.24,1)'},
+  {opacity:1,transform:'scale(1)',offset:enter},
+  {opacity:1,transform:'scale(1)',offset:1-exit,easing:'ease-in'},
+  {opacity:0,transform:'translateY(-.45vh) scale(.944)',offset:1}
+ ],options))
+ for(const ink of $('drift').querySelectorAll('.ink')){
+  animations.push(ink.animate([{backgroundPosition:'85% 0%'},{backgroundPosition:'15% 0%'}],options))
+ }
+ for(const a of animations)a.currentTime=Math.max(0,(position()-cue[0])*1000)
+}
+reduceMotion.onchange=()=>{stopMotion();single()}
+function single(){
+ if(!classes.contains('solo'))return
+ const cue=data?.lines[active]
+ const text=cue?(cue[2]||cue[3]):$('empty').textContent
+ const translation=cue&&cue[2]&&!classes.contains('cn')?cue[3]:''
+ const changed=cue!==animatedCue||$('primary').textContent!==text||$('secondary').textContent!==translation
+ if(changed){
+  for(const [id,value] of [['primary',text],['secondary',translation]]){
+   const node=$(id)
+   node.replaceChildren()
+   if(!value)continue
+   const span=document.createElement('span')
+   span.textContent=value
+   if(cue)span.className='ink'
+   node.append(span)
+  }
+ }
+ const box=$('single')
+ let size=Math.min(innerWidth*.075,innerHeight*.15)
+ if(!cue)size=Math.min(32,size)
+ box.style.fontSize=size+'px'
+ while((box.offsetHeight>innerHeight*.72||$('drift').scrollWidth>$('drift').clientWidth)&&size>10){
+  size*=.94;box.style.fontSize=size+'px'
+ }
+ if(changed)animateCue(cue)
+}
+function center(){if(classes.contains('solo')){single();return}let el=lyrics.children[index];if(el)lyrics.style.transform='translateY('+($('window').clientHeight*.46-el.offsetTop-el.offsetHeight/2)+'px)'}
+function render(){
+ if(!data)return
+ let t=Math.min(data.duration,position())
+ if(!live&&t>=data.duration){base=0;originTime=now();t=0}
+ seek.value=t;seek.style.setProperty('--pct',100*t/data.duration+'%')
+ $('elapsed').textContent=format(t);$('left').textContent='−'+format(Math.ceil(data.duration-t))
+ let i=data.lines.findIndex(l=>l[1]>t);if(i<0)i=data.lines.length-1
+ let a=i>=0&&data.lines[i][0]<=t&&data.lines[i][1]>t?i:-1
+ if(index===i&&active===a)return
+ index=i;active=a
+ Array.from(lyrics.children).forEach((el,j)=>el.className='line'+(j===a?' now':Math.abs(j-i)<=1?' near':''))
+ center()
+}
+function setTime(t){base=t;originTime=now();render();alignMotion()}
+function show(d,t){
+ classes.remove('standby')
+ if(!classes.contains('solo'))classes.remove('quiet')
+ $('badge').hidden=!d.logo;$('art').hidden=!!d.logo
+ if(d.logo){$('badge').src=d.logo;$('badge').alt=d.station}
+
+ data=d;index=active=-1;seek.max=d.duration
+ let parts=d.title.split(/_| · /)
+ $('nameplate').textContent=parts.shift();$('sub').textContent=live?[d.station,...parts].filter(x=>x&&x!==$('nameplate').textContent).join(' · ')||'Vice Wave':'Vice Wave  ·  夜间电台'
+ lyrics.replaceChildren()
+ for(let [, ,zh,en] of d.lines){
+ let l=document.createElement('div');l.className='line';l.textContent=zh||en
+ if(zh&&en){let s=document.createElement('small');s.textContent=en;l.append(s)}
+ lyrics.append(l)}
+ $('empty').textContent=d.lines.length?'':'本段暂无字幕';single()
+ lyrics.style.transition='none';setTime(t);void lyrics.offsetHeight;lyrics.style.transition=''
+}
+function mode(on){
+ live=on;track=null;lastSignal=now()
+ seek.disabled=on
+ $('mic').classList.toggle('on',on);$('mic').lastElementChild.textContent=on?'停止识别':'开始识别'
+ if(on){clearLive('正在连接内置麦克风…');$('status').textContent='准备中'}
+ else if(local||location.hash==='#standby'){clearLive('');$('status').textContent='麦克风已关闭'}
+ else{show(demo,16);$('status').textContent='字幕预览'}
+}
+function clearLive(msg){
+ if(!classes.contains('standby')){
+  classes.add('standby');wake()
+ }
+
+ track=null;data=null;lyrics.replaceChildren();$('empty').textContent=msg;single()
+ $('nameplate').textContent='Vice Wave';$('sub').textContent='内置麦克风阵列'
+ seek.style.setProperty('--pct','0%');seek.value=0;$('elapsed').textContent=$('left').textContent='--:--'
+}
+seek.oninput=()=>setTime(+seek.value)
+$('lang').onclick=()=>{$('lang').textContent=document.body.classList.toggle('cn')?'中文':'双语';center()}
+let hideTimer
+function wake(){
+ classes.remove('quiet');clearTimeout(hideTimer)
+ if(classes.contains('solo')||classes.contains('standby'))hideTimer=setTimeout(()=>classes.add('quiet'),2200)
+}
+function solo(on){
+ if(!on)stopMotion()
+ classes.toggle('solo',on)
+ $('solo').setAttribute('aria-pressed',on)
+ $('solo').textContent=on?'退出':'沉浸'
+ wake();center()
+}
+$('solo').onclick=()=>solo(!classes.contains('solo'))
+$('focusBtn').onclick=()=>{
+ if(classes.contains('solo'))solo(false)
+ $('focusBtn').setAttribute('aria-pressed',classes.toggle('focus'));center()
+}
+for(const event of ['pointermove','pointerdown','focusin'])addEventListener(event,wake)
+onkeydown=e=>{
+ wake()
+ if(e.key==='Escape')solo(false)
+ if(e.code==='KeyI'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey)solo(!classes.contains('solo'))
+}
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+onresize=center
+async function api(cmd){let r=await fetch(cmd,{method:'POST',signal:AbortSignal.timeout(3000)});if(!r.ok)throw Error();return r.json()}
+async function sync(cmd='state'){
+ if(busy&&cmd==='state')return
+ const version=revision
+ busy=true
+ try{
+ let s=await api(cmd)
+ if(version!==revision||!live)return
+ if(['error','idle'].includes(s.mode)){mode(false);$('status').textContent=s.error||'识别已停止';return}
+ lastSignal=now()
+ $('status').textContent=s.mode+(s.level!=null?'  ·  '+s.level+' dBFS':'')
+ if(s.n)lastLock=now()
+ if(!s.n&&track&&s.mode==='待确认'&&now()-lastLock<1.2)return
+ if(!s.n){clearLive(s.mode==='待确认'?'正在确认节目…':'正在识别电台…');return}
+ if(s.n!==track){
+ let d=await api('track'+s.n)
+ if(!d||version!==revision||!live)return
+ track=s.n;show(d,s.pos+s.age)
+ }else setTime(s.pos+s.age)
+ }catch{if(version===revision){if(live)mode(false);$('status').textContent='连接中断，请重新启动 ViceWave.cmd'}}
+ finally{busy=false}
+}
+$('mic').onclick=()=>{
+ if(!local){$('status').textContent='请通过 ViceWave.cmd 启动识别';return}
+ revision++;mode(!live);sync(live?'start':'stop')
+}
+function paintLobby(){
+ const c=$('silk').getContext('2d'),d=$('dust').getContext('2d')
+ let seed=81
+ function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
+ for(let i=0;i<240;i++){
+  const u=i/240
+  c.beginPath();c.moveTo(-80,390+u*510)
+  c.bezierCurveTo(440,920-270*u,1080,940-180*u,1800,160+u*490)
+  c.strokeStyle='rgba(147,211,255,'+(.014+.08*Math.pow(Math.sin(u*3.14),9))+')'
+  c.lineWidth=1.6;c.stroke()
+ }
+ for(let i=0;i<520;i++){
+  const x=rnd()*1700,y=rnd()*960,r=.6+Math.pow(rnd(),6)*8
+  const g=d.createRadialGradient(x,y,0,x,y,r)
+  const color=rnd()<.33?'255,220,160':'177,221,255'
+  g.addColorStop(0,'rgba('+color+',.96)');g.addColorStop(.32,'rgba('+color+',.49)');g.addColorStop(1,'rgba('+color+',0)')
+  d.globalAlpha=.22+rnd()*.75;d.fillStyle=g;d.fillRect(x-r,y-r,r*2,r*2)
+ }
+}
+function displayTime(){
+ const date=new Date()
+ $('clock').innerHTML=date.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false})+'<span>'+date.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'})+'</span>'
+}
+paintLobby();displayTime();setInterval(displayTime,10000)
+mode(false)
+if(local){
+ setInterval(()=>sync(),500)
+ addEventListener('pagehide',()=>{if(live)navigator.sendBeacon('stop','')})
+}
+setInterval(()=>{if(!live||track)render()},100)
+</script></html>
+
+
