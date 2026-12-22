@@ -7,25 +7,26 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: windows-2022
+    runs-on: windows-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.13'
           architecture: x64
       - name: Install dependencies
-        run: python -m pip install --only-binary=:all: -r requirements.txt
+        run: 'python -m pip install --only-binary=:all: -r requirements.txt'
       - name: Build and verify offline
         shell: pwsh
         run: ./build.ps1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: ViceWave-Windows-x64
           path: dist/ViceWave.exe
           compression-level: 0
           if-no-files-found: error
           retention-days: 14
+
