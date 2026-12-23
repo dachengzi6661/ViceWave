@@ -1,6 +1,12 @@
 # Vice Wave · GTA VI 电台、NPC 对话与警用通讯双语字幕
 
-**用 Windows 电脑给 GTA 6 电台做字幕副屏。** 在 PS5 或 Xbox 上玩游戏时，打开电视外放，让电脑麦克风听到电台主持人或播客。匹配成功后，Vice Wave 会在电脑上同步显示英文原文和简体中文翻译。无需采集卡，无需连接主机。
+**PS5 主屏玩 GTA 6，笔记本副屏看双语字幕。**
+
+我玩 GTA VI 时，PS5 接在主屏上，旁边摆着一台 Windows 笔记本。开车听电台时，我想知道主持人在聊什么，又不想让额外的字幕挡住路面。于是我把笔记本当成了字幕副屏，想看翻译时，往旁边瞥一眼就行。
+
+Vice Wave 通过笔记本麦克风收听电视或音箱外放的游戏声音。匹配到库里的电台节目、播客、NPC 对话或警用通讯后，英文原文和简体中文翻译就会显示在笔记本上。主屏照常显示游戏画面，无需采集卡，笔记本也不用连接 PS5。
+
+Xbox 玩家也可以用同样的方式。如果游戏声音只从耳机里播放，笔记本麦克风就听不到了。
 
 [下载 Windows x64 单文件版](https://github.com/dachengzi6661/ViceWave/releases/latest/download/ViceWave.exe) · [版本与校验值](https://github.com/dachengzi6661/ViceWave/releases/latest) · [English](#english) · [反馈问题](https://github.com/dachengzi6661/ViceWave/issues)
 
@@ -48,7 +54,11 @@ Police/
 
 ## English
 
-**Vice Wave is an offline Windows companion for GTA VI (GTA 6) radio shows and podcasts.** Play console audio through your speakers and use a PC microphone to follow English dialogue with Simplified Chinese subtitles. No capture card or console connection is required. The interface is in Chinese.
+**I play GTA VI (GTA 6) on my PS5 with the game on my main screen and a Windows laptop beside it.** When I’m driving around listening to the radio, I can glance at the laptop to see what the hosts are saying without covering up the road.
+
+Vice Wave uses the laptop microphone to hear game audio from the TV or speakers. It matches supported radio shows, podcasts, NPC conversations and police dispatches offline, then displays English captions with Simplified Chinese translations on the laptop. The interface is in Chinese.
+
+The same setup works with Xbox. No capture card or direct connection between the laptop and console is required. If all game audio goes to headphones, the laptop microphone won’t hear it.
 
 [Download ViceWave.exe for Windows x64](https://github.com/dachengzi6661/ViceWave/releases/latest/download/ViceWave.exe). Choose a microphone, then click **开始识别** to listen. Press **I** for a single large caption and **Esc** to return. The clock screen continues listening until you click **停止识别** or close the window. Microphone audio stays in memory on your PC.
 
