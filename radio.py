@@ -8,6 +8,8 @@ from vendor.landmark import Analyzer,landmarks2hashes
 import sounddevice as sd
 from collections import Counter
 from timeline import Timeline
+from dialogue import Dialogue,NPC_ROOT
+from dispatch import Dispatch,ROOT
 db=root/'GameSub/radio'
 def connect(name):
     return sqlite3.connect((db/name).as_uri()+'?mode=ro',uri=True)
@@ -74,6 +76,8 @@ def live(seconds,update=None,stop=None,selected=None):
     if selected is not None and sd.query_devices(idx)['name']!=selected_name:
         raise RuntimeError('输入设备已变更，请刷新页面重新选择。')
     print('输入',sd.query_devices(idx)['name'],flush=True)
+    dialogue=Dialogue() if NPC_ROOT.is_dir() else None
+    dispatch=Dispatch() if ROOT.is_dir() else None
     clock=Timeline(); states=Counter(); elapsed=0
     chunks=queue.Queue(6)
     def callback(data,frames,stamp,status):
@@ -87,6 +91,8 @@ def live(seconds,update=None,stop=None,selected=None):
             stamp,x,bad=chunks.get(timeout=3)
             if bad or (last is not None and stamp>0 and abs(stamp-last-.5)>.15):
                 buf=np.empty(0,'f');prev=None;gaps+=1;clock=Timeline()
+                if dispatch:dispatch.reset()
+                if dialogue:dialogue.reset()
             last=stamp
             elapsed+=len(x)/44100
             dbfs=20*np.log10(max(1e-8,float(np.sqrt(np.mean(x*x)))))
@@ -94,7 +100,9 @@ def live(seconds,update=None,stop=None,selected=None):
             buf=np.concatenate((buf,x))[-103636:]
             if len(buf)<103636:continue
             t=time.perf_counter()
-            m=match(marks(resample_poly(buf,1,4))) if dbfs>-65 else (0,0,0,0)
+            q=marks(resample_poly(buf,1,4)) if dbfs>-65 else set()
+            m=match(q) if q else (0,0,0,0)
+            police=dispatch.update(q,elapsed) if dispatch else None
             n,start,v,runner=m
             ok=strong(m) and prev and prev[0]==n and abs(start-prev[1]-.5)<.2
             prev=m if strong(m) else None
@@ -103,7 +111,8 @@ def live(seconds,update=None,stop=None,selected=None):
             hit=(n,start+len(buf)/44100,durations[n]) if prev else None
             state,track,pos=clock.update(elapsed,hit,dbfs<=-65)
             states[state]+=1
-            if update:update(state,track,pos,dbfs)
+            npc=dialogue.update(q,elapsed) if dialogue else []
+            if update:update(state,track,pos,dbfs,police,npc)
             msg=state if update or track is None else state+' '+describe(track,pos)
             cost.append((time.perf_counter()-t)*1000)
             if not update:print(f'{t-begin:5.1f}s  {dbfs:5.1f} dBFS  票 {v}/{runner}  {msg}',flush=True)

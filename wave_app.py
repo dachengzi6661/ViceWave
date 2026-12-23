@@ -21,9 +21,9 @@ def listen(selected):
     global state
     try:
         import radio
-        def update(mode,n,pos,dbfs):
+        def update(mode,n,pos,dbfs,police=None,npc=None):
             global state
-            state=dict(mode=mode,n=n,pos=pos,level=round(dbfs),at=time.monotonic())
+            state=dict(mode=mode,npc=npc,police=police,n=n,pos=pos,level=round(dbfs),at=time.monotonic())
         if not stop.is_set():
             radio.live(float('inf'),update,stop,selected)
         state={'mode':'idle'}
@@ -96,6 +96,13 @@ if __name__=='__main__':
         sample=program(5036)
         assert sample['station']=='WKTT Talk Radio' and sample['logo'] and sample['lines']
         radio.test(enumerate_device=False)
+        if radio.ROOT.is_dir():
+            probe=radio.Dispatch()
+            assert probe.lookup(1)
+        if not radio.NPC_ROOT.is_dir():raise RuntimeError("Missing NPC data")
+        if radio.NPC_ROOT.is_dir():
+            npc=radio.Dialogue()
+            assert npc.info(26344)[0]==npc.info(26764)[0]=='D0001'
         sys.exit(0)
     with HTTPServer(('127.0.0.1',0),Handler) as server:
         origin='http://127.0.0.1:'+str(server.server_port)

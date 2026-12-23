@@ -1,4 +1,4 @@
-# Vice Wave · GTA VI 电台双语字幕
+# Vice Wave · GTA VI 电台、NPC 对话与警用通讯双语字幕
 
 **用 Windows 电脑给 GTA 6 电台做字幕副屏。** 在 PS5 或 Xbox 上玩游戏时，打开电视外放，让电脑麦克风听到电台主持人或播客。匹配成功后，Vice Wave 会在电脑上同步显示英文原文和简体中文翻译。无需采集卡，无需连接主机。
 
@@ -9,7 +9,7 @@
 ## 第一次使用
 
 1. 下载并运行 **ViceWave.exe**。首次打开需等待程序解包。界面使用本机 Chrome，未安装时尝试系统默认浏览器。
-2. 移动鼠标唤出工具栏，选择麦克风。默认「内置阵列」只匹配 Intel 麦克风阵列。其他电脑请在下拉菜单选具体输入设备。
+2. 移动鼠标唤出工具栏，选择麦克风。默认「内置阵列」只匹配 Intel 麦克风阵列。其他电脑请在深色麦克风菜单选择具体输入设备。
 3. 播放一段清晰的电台口播或播客，点击「开始识别」。若始终无法锁定，可尝试关闭麦克风降噪，让电脑靠近音箱。
 4. 按 **I** 进入单句沉浸模式，按 **Esc** 返回。点击「双语」可只显示中文。
 
@@ -23,9 +23,28 @@
 
 ![无信号时的待机画面](docs/Standby.png)
 
+## NPC 对话与警用通讯（实验功能）
+
+**NPC 对话** 随 EXE 提供。两组对话同时出现时，按 **1** 或 **2** 锁定，也可以点选下方台词。按 **0** 恢复自动跟随。连续 8 秒没有匹配时自动解锁。按库内对话组跟踪，无法凭声音确定屏幕上的人物。
+
+![NPC 对话选择，模拟演示](docs/NPC.png)
+
+**警用通讯** 需要[单独下载 Police.zip](https://github.com/dachengzi6661/ViceWave/releases/latest/download/Police.zip)。解压后将整个 Police 文件夹放在 ViceWave.exe 同一目录，重启应用。已有相同版本数据可直接保留。解压后约占 1.55 GB。
+
+```text
+ViceWave.exe
+Police/
+  offsets.npy
+  packed.npy
+  tracks.sqlite
+  subtitles.zh-Hans.sqlite
+```
+
+警讯优先进入单句模式，红蓝渐变每 4 秒循环一次。系统启用减少动态效果时背景静止。使用精简指纹索引，未使用额外 DCT 和频谱模板。NPC 和警讯均已做离线验证，尚未验证真实外放识别率。
+
 ## 支持范围
 
-当前预览版使用 2026.12.7 电台库，包含 5,109 条音轨。只识别库内电台节目和播客，暂不支持歌曲歌词、警用通讯、任务对白或任意语音翻译。多台共用的片段可能显示通用封面。扫光按整句时间推进。音量、回声、背景音和麦克风处理都会影响识别，时间轴推算可能短暂失准。
+当前预览版使用 2026.12.7 电台库，包含 5,109 条音轨。另有 35,485 条 NPC 音轨，并支持可选警用库。部分音轨缺字幕。暂不支持歌曲歌词、任务对白或任意语音翻译。多台共用的片段可能显示通用封面。扫光按整句时间推进。音量、回声、背景音和麦克风处理都会影响识别，时间轴推算可能短暂失准。
 
 ## English
 
@@ -33,7 +52,7 @@
 
 [Download ViceWave.exe for Windows x64](https://github.com/dachengzi6661/ViceWave/releases/latest/download/ViceWave.exe). Choose a microphone, then click **开始识别** to listen. Press **I** for a single large caption and **Esc** to return. The clock screen continues listening until you click **停止识别** or close the window. Microphone audio stays in memory on your PC.
 
-Only indexed radio and podcast clips are supported. Music, police dispatch, general dialogue and live translation are outside this release. This is an independent fan project unaffiliated with Rockstar Games or Take-Two Interactive.
+Indexed radio, podcasts and NPC conversations are included. Press **1** or **2** to follow a conversation group and **0** to resume automatic selection. For optional police dispatch, extract [Police.zip](https://github.com/dachengzi6661/ViceWave/releases/latest/download/Police.zip) next to ViceWave.exe and restart. Both NPC and police recognition are experimental. Music, mission dialogue and general live translation are unsupported. This is an independent fan project unaffiliated with Rockstar Games or Take-Two Interactive.
 
 
 ## 构建
@@ -47,9 +66,11 @@ python -m pip install -r requirements.txt
 
 GitHub Actions 在 main 分支推送或手动触发时构建并测试单文件程序。产物保留 14 天。运行 ViceWave.exe --self-test 可离线验证库和合成音频匹配，不会开启麦克风。
 
+可选警用包由独立 Linux 任务构建，完整命令见 [Windows EXE 工作流](.github/workflows/windows.yml)。构建会校验上游压缩包和重建索引的 SHA-256。
+
 ## 资源
 
 - 识别算法参考 [Veyra-LocalizationPlus](https://github.com/liusihang/Veyra-LocalizationPlus)，代码许可见 LICENSE。vendor 内的 audfprint 代码保留 MIT 许可。
-- 构建时下载 [Radio 2026.12.7](https://github.com/liusihang/Veyra-LocalizationPlus/releases/tag/localizationplus-db-2026.12.7) 并校验 SHA-256。翻译见 [LocalizationPlus](https://github.com/liusihang/GTAVI-LocalizationPlus-Translations)。
+- 构建时下载 [Radio、NPC 和 Police 2026.12.7](https://github.com/liusihang/Veyra-LocalizationPlus/releases/tag/localizationplus-db-2026.12.7) 并校验 SHA-256。翻译见 [LocalizationPlus](https://github.com/liusihang/GTAVI-LocalizationPlus-Translations)。
 - 台标来自 [Leonidex](https://leonidex.com/wiki/radio)。第三方台标、游戏原文和数据不包含在代码许可中，保留原权利归属。仅供个人使用。此项目为非官方玩家工具，与 Rockstar Games 及 Take-Two Interactive 无关联。
 

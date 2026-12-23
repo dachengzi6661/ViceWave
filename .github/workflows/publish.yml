@@ -10,6 +10,10 @@ on:
         description: Expected EXE SHA256 from the build log
         required: true
         type: string
+      police_sha256:
+        description: Expected SHA256 of Police.zip
+        required: true
+        type: string
       tag:
         required: true
         type: string
@@ -25,6 +29,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       RUN_ID: ${{ inputs.run_id }}
       EXPECTED: ${{ inputs.sha256 }}
+      POLICE_SHA: ${{ inputs.police_sha256 }}
       TAG: ${{ inputs.tag }}
     steps:
       - name: Verify run and publish exact binary
@@ -36,10 +41,13 @@ jobs:
           commit=$(jq -r .head_sha <<< "$run")
           gh run download "$RUN_ID" -n ViceWave-Windows-x64
           echo "$EXPECTED  ViceWave.exe" | sha256sum -c -
-          sha256sum ViceWave.exe > SHA256SUMS.txt
-          echo 'Windows x64 · 下载 ViceWave.exe，直接运行。移动鼠标，选择麦克风，点击「开始识别」。按 I 切换单句沉浸模式。仅支持已收录电台口播和播客。' > notes.md
+          [[ "$POLICE_SHA" =~ ^[0-9A-Fa-f]{64}$ ]]
+          gh run download "$RUN_ID" -n ViceWave-Police-Data
+          echo "$POLICE_SHA  Police.zip" | sha256sum -c -
+          sha256sum ViceWave.exe Police.zip > SHA256SUMS.txt
+          echo 'Windows x64 · 下载 ViceWave.exe，直接运行。移动鼠标，选择麦克风，点击「开始识别」。按 I 切换单句沉浸模式。内置电台和 NPC 对话。按 1 / 2 锁定对话，0 恢复自动。警用通讯可选，解压 Police.zip 将 Police 文件夹放在 EXE 旁，已有该文件夹无需重复下载。新版采用深色麦克风菜单和细线时钟。' > notes.md
           echo >> notes.md
-          echo 'Standalone Windows x64 app. Offline radio and podcast captions for GTA VI. No Python installation needed. This build is unsigned.' >> notes.md
+          echo 'Standalone Windows x64 app. Offline GTA VI radio and NPC subtitles. Extract the optional Police.zip beside the EXE for police dispatch. NPC and police recognition are experimental. No Python installation needed. This build is unsigned.' >> notes.md
           echo >> notes.md
           echo "SHA-256 $EXPECTED" >> notes.md
-          gh release create "$TAG" ViceWave.exe SHA256SUMS.txt --target "$commit" --title "Vice Wave $TAG · Windows x64" --notes-file notes.md
+          gh release create "$TAG" ViceWave.exe Police.zip SHA256SUMS.txt --target "$commit" --title "Vice Wave $TAG · Windows x64" --notes-file notes.md
